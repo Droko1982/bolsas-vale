@@ -4,8 +4,15 @@
    Recomienda bolsas por tipo de negocio, responde dudas, abre el diseñador y
    pasa la conversación a WhatsApp con el contexto ya escrito.
    ========================================================================== */
-(function () {
+(function boot() {
   "use strict";
+  // Vale aparece cuando el navegador queda libre: no compite con la carga inicial
+  if (!boot.go) {
+    const go = boot.go = () => { if (!boot.done) { boot.done = true; boot(); } };
+    const idle = () => ("requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200));
+    if (document.readyState === "complete") idle(); else addEventListener("load", idle);
+    return;
+  }
   const D = window.BV_DATA, C = window.BV_CONFIG || {};
   if (!D) return;
   const L = () => (window.BVI18n ? window.BVI18n.lang : "es");
@@ -32,8 +39,8 @@
       ship_page: "Ver bolsas en {city}",
       ship_other: "Despachamos a *toda Colombia* por transportadora (3–6 días hábiles). En el Eje Cafetero somos más rápidos 🚚",
       design_a: "¡Perfecto! 🎨 Lo ideal es un archivo *vectorial* (AI, PDF, SVG o EPS); también recibimos PNG o JPG en buena calidad.\n\nPuedes subirlo en el diseñador para ver cómo queda, y luego enviarlo por WhatsApp. Si no tienes diseño, te ayudamos a crearlo.",
-      law_a: "Desde el *7 de julio de 2024* la Ley 2232 de 2022 prohíbe varias bolsas plásticas de un solo uso, como las de punto de pago, con excepciones como las *reutilizables* y algunas *para alimentos*.\n\nOpciones que te recomendamos: manija flexible de calibre alto, ecológicas TNT y papel. Es información orientativa; cuéntanos tu caso y te asesoramos.",
-      law_more: "Leer más",
+      law_a: "Desde el *7 de julio de 2024* la Ley 2232 de 2022 prohíbe, entre otros, las bolsas plásticas de un solo uso de *punto de pago* y los *rollos de bolsas vacías* para productos a granel.\n\nExcepciones: bolsas *reutilizables* o de *uso industrial*, empaques para *alimentos de origen animal crudos* o que lo requieran por higiene, y productos de *100 % plástico reciclado posconsumo certificado*, entre otras.\n\nTe recomendamos manija flexible de calibre alto, ecológicas TNT y papel. Es información orientativa; cuéntanos tu caso y te asesoramos.",
+      law_more: "Leer la guía",
       human_a: "¡Claro! Toca el botón y te atiende un asesor por WhatsApp con lo que hablamos 👇",
       pay_a: "Las condiciones se confirman en la cotización. Normalmente se trabaja con un *anticipo* para iniciar la producción y el saldo contra entrega, por transferencia, Nequi, Daviplata o efectivo.",
       cal_a: "El *calibre* es el grosor de la bolsa. A mayor calibre, más resistencia y reutilización. Para bolsas reutilizables recomendamos calibre alto; para alimentos o productos livianos, calibre bajo.",
@@ -67,8 +74,8 @@
       ship_page: "Bags in {city}",
       ship_other: "We ship *across Colombia* by courier (3–6 business days). In the Coffee Region we're fastest 🚚",
       design_a: "Great! 🎨 A *vector* file is best (AI, PDF, SVG or EPS); we also accept good-quality PNG or JPG.\n\nUpload it in the designer to preview it, then send it on WhatsApp. No design yet? We'll help you create it.",
-      law_a: "Since *July 7, 2024*, Law 2232 of 2022 bans several single-use plastic bags, such as checkout bags, with exceptions like *reusable* bags and some *food* bags.\n\nOur suggestions: heavy-gauge soft-loop, non-woven and paper bags. This is guidance only; tell us your case and we'll advise you.",
-      law_more: "Read more",
+      law_a: "Since *July 7, 2024*, Law 2232 of 2022 bans, among others, single-use plastic *checkout bags* and *rolls of empty bags* for loose goods.\n\nExceptions: *reusable* or *industrial* bags, packaging for *raw animal products* or foods that need it for hygiene, and products made from *100% certified post-consumer recycled plastic*, among others.\n\nOur suggestions: heavy-gauge soft-loop, non-woven and paper bags. This is guidance only; tell us your case and we'll advise you.",
+      law_more: "Read the guide",
       human_a: "Sure! Tap the button and an advisor will help you on WhatsApp with our chat summary 👇",
       pay_a: "Terms are confirmed in your quote. Usually an *advance payment* starts production and the balance is paid on delivery, by bank transfer, Nequi, Daviplata or cash.",
       cal_a: "*Gauge* is the bag's thickness. Higher gauge means more strength and reuse. We recommend heavy gauge for reusable bags and lighter gauge for food or light items.",
@@ -98,8 +105,7 @@
   document.body.append(launch, panel);
 
   function paintShell() {
-    launch.innerHTML = `<span class="va-avatar" aria-hidden="true">V</span><span class="va-txt">${t("launch")}</span>`;
-    launch.setAttribute("aria-label", `${t("name")} – ${t("launch")}`);
+    launch.innerHTML = `<span class="va-avatar" aria-hidden="true">V</span><span class="va-txt">${t("launch")}</span><span class="sr-only"> ${t("name")}, ${t("role")}</span>`;
     panel.setAttribute("aria-label", `${t("name")} – ${t("role")}`);
     panel.innerHTML = `<header class="va-head"><span class="va-avatar" aria-hidden="true">V</span><div class="va-title"><b>${t("name")}</b><span>${t("role")}</span></div><button type="button" class="va-x" aria-label="✕">✕</button></header>
       <div class="va-body" aria-live="polite"></div>
@@ -185,7 +191,7 @@
       [{ label: t("ship_page", { city: c.name }), href: `${base}bolsas-plasticas-${c.slug}/` }, designBtn(), waBtn(), backBtn()]);
   }
   function law() {
-    bot(t("law_a"), [designBtn("flexible"), designBtn("tnt"), { label: t("law_more"), href: home ? "#ley-2232" : `${base}#ley-2232` }, backBtn()]);
+    bot(t("law_a"), [designBtn("flexible"), designBtn("tnt"), { label: t("law_more"), href: `${base}guias/ley-2232-bolsas-plasticas/` }, backBtn()]);
   }
 
   /* ---------- texto libre ---------- */
@@ -255,14 +261,19 @@
   document.addEventListener("bv:lang", () => { const wasOpen = !panel.hidden; started = false; paintShell(); if (wasOpen) { panel.hidden = true; open(); } });
 
   paintShell();
-  // burbuja de saludo una vez por sesión
+  // burbuja de saludo una vez por sesión; en celular, solo después de pasar el inicio (no tapa el título)
   try {
     if (!sessionStorage.getItem("bv-bubble")) {
-      setTimeout(() => {
+      const show = () => {
         if (!panel.hidden || launch.hidden) return;
-        const b = document.createElement("span"); b.className = "va-bubble"; b.textContent = t("bubble");
+        const b = document.createElement("span"); b.className = "va-bubble"; b.setAttribute("aria-hidden", "true"); b.textContent = t("bubble");
         launch.appendChild(b); sessionStorage.setItem("bv-bubble", "1");
         setTimeout(() => b.remove(), 9000);
+      };
+      setTimeout(() => {
+        if (innerWidth >= 700 || scrollY > innerHeight * .8) return show();
+        const onScroll = () => { if (scrollY > innerHeight * .8) { removeEventListener("scroll", onScroll); show(); } };
+        addEventListener("scroll", onScroll, { passive: true });
       }, 7000);
     }
   } catch (e) {}

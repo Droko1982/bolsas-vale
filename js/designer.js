@@ -3,8 +3,20 @@
    Estado → boceto SVG en vivo (js/bag.js) → resumen con código de referencia
    → WhatsApp / correo / PNG / compartir. Guarda el borrador en el navegador.
    ========================================================================== */
-(function () {
+(function boot() {
   "use strict";
+  // se arma cuando el navegador queda libre o al acercarse a #disena: no compite con la carga inicial
+  if (!boot.go) {
+    const go = boot.go = () => { if (!boot.done) { boot.done = true; boot(); } };
+    const sec = document.getElementById("disena");
+    if (!sec || location.hash === "#disena" || /[?&](tipo|w|h|ciudad)=/.test(location.search)) return go();
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: "900px 0px" });
+      io.observe(sec);
+    }
+    if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
+    return;
+  }
   const D = window.BV_DATA, B = window.BVBag, C = window.BV_CONFIG || {};
   const root = document.getElementById("designer");
   if (!root || !D || !B) return;

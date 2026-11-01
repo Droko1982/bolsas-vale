@@ -101,7 +101,7 @@
     const main = $("#heroBag"); if (!main || !window.BVBag) return;
     const designs = [
       { shape: "troquelada", color: "fucsia", w: 12, h: 16, ink1: "blanco", text1: en() ? "YOUR BRAND" : "TU MARCA", text2: "Armenia · Quindío" },
-      { shape: "lazo", color: "blanco", handle: "rojo", w: 14, h: 18, ink1: "azul", text1: "Calzado La 14", text2: "Eje Cafetero" },
+      { shape: "lazo", color: "blanco", handle: "rojo", w: 14, h: 18, ink1: "azul", text1: "CALZADO & MODA", text2: "Eje Cafetero" },
       { shape: "camiseta", color: "amarillo", w: 12, h: 18, ink1: "rojo", text1: "MINIMERCADO", text2: "Domicilios 24/7" },
       { shape: "tnt", color: "verde", w: 14, h: 16, ink1: "blanco", text1: "Café de Origen", text2: "Salento · Quindío" },
       { shape: "papel", color: "negro", w: 12, h: 14, ink1: "dorado", text1: "BOUTIQUE", text2: "Pereira" }
@@ -112,11 +112,16 @@
     draw($("#heroBag3"), { shape: "papel", color: "kraft", w: 12, h: 14, ink1: "negro", text1: "GIFT" }, "hb3");
     draw(main, designs[0], "hb1");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setInterval(() => {
-      if (document.hidden) return;
-      main.classList.add("is-swap");
-      setTimeout(() => { i = (i + 1) % designs.length; draw(main, designs[i], "hb1"); main.classList.remove("is-swap"); }, 600);
-    }, 3600);
+    // la rotación arranca con la primera interacción: la carga inicial queda quieta y rápida
+    const start = () => {
+      ["pointermove", "scroll", "keydown", "touchstart"].forEach(ev => removeEventListener(ev, start));
+      setInterval(() => {
+        if (document.hidden) return;
+        main.classList.add("is-swap");
+        setTimeout(() => { i = (i + 1) % designs.length; draw(main, designs[i], "hb1"); main.classList.remove("is-swap"); }, 600);
+      }, 3600);
+    };
+    ["pointermove", "scroll", "keydown", "touchstart"].forEach(ev => addEventListener(ev, start, { passive: true }));
   }
 
   /* ---------- secciones generadas (idioma) ---------- */
@@ -239,6 +244,51 @@
     });
   }
 
+  /* ---------- medición de conversiones (solo si hay IDs en config.js y el visitante acepta) ---------- */
+  const A = C.analytics || {};
+  function track(name, params) {
+    params = Object.assign({ page: location.pathname }, params || {});
+    if (window.gtag) window.gtag("event", name, params);
+    if (window.fbq) window.fbq("track", name === "generate_lead" ? "Lead" : "Contact", params);
+    (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, params));
+  }
+  function loadAnalytics() {
+    if (A.ga4 && !window.gtag) {
+      const s = document.createElement("script"); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(A.ga4)}`; document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date()); window.gtag("config", A.ga4, { anonymize_ip: true });
+    }
+    if (A.metaPixel && !window.fbq) {
+      const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+      f.queue = []; f.loaded = true; f.version = "2.0"; window._fbq = f;
+      const s = document.createElement("script"); s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js"; document.head.appendChild(s);
+      f("init", A.metaPixel); f("track", "PageView");
+    }
+  }
+  function analytics() {
+    // clics que son contacto: WhatsApp, correo, boceto y compartir
+    document.addEventListener("click", e => {
+      const a = e.target.closest("a[href], button"); if (!a) return;
+      const href = a.getAttribute("href") || "", where = a.id || a.getAttribute("data-wa") || (a.closest("section, header, footer, .va-panel") || {}).id || "";
+      if (href.startsWith("https://wa.me/")) track("contact_whatsapp", { where });
+      else if (href.startsWith("mailto:")) track("contact_email", { where });
+      else if (a.id === "dlPng") track("download_mockup");
+      else if (a.id === "shareBtn") track("share_mockup");
+    });
+    document.addEventListener("submit", e => { if (e.target.id === "contactForm") track("generate_lead", { form: "contacto" }); });
+    if (!A.ga4 && !A.metaPixel) return;
+    const choice = store.get("bv-consent");
+    if (choice === "yes") return loadAnalytics();
+    if (choice === "no") return;
+    const L = lang(), base = document.documentElement.dataset.base || "";
+    const bar = document.createElement("div");
+    bar.className = "consent"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", L === "en" ? "Cookie notice" : "Aviso de cookies");
+    bar.innerHTML = `<p>${L === "en" ? "We use measurement cookies to improve this site." : "Usamos cookies de medición para mejorar la página."} <a href="${base}politicas.html">${L === "en" ? "Privacy policy" : "Política de privacidad"}</a></p>
+      <div><button type="button" class="btn btn-ghost btn-sm" data-c="no">${L === "en" ? "Decline" : "Rechazar"}</button><button type="button" class="btn btn-primary btn-sm" data-c="yes">${L === "en" ? "Accept" : "Aceptar"}</button></div>`;
+    bar.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; store.set("bv-consent", b.dataset.c); bar.remove(); if (b.dataset.c === "yes") loadAnalytics(); });
+    document.body.appendChild(bar);
+  }
+
   /* ---------- pie de página ---------- */
   function footer() { const y = $("#year"); if (y) y.textContent = new Date().getFullYear(); }
 
@@ -255,9 +305,10 @@
     gallery();
     contactForm();
     footer();
+    analytics();
     document.addEventListener("bv:lang", () => { wireContacts(); renderHome(); const hb = $("#heroBag"); if (hb && window.BVBag) hb.innerHTML = window.BVBag.render({ id: "hb1", print: 1, shape: "troquelada", color: "fucsia", w: 12, h: 16, ink1: "blanco", text1: en() ? "YOUR BRAND" : "TU MARCA", text2: "Armenia · Quindío" }); });
   }
 
-  window.BVApp = { waUrl, mailUrl, lang, citiesOptions, reveal, config: C };
+  window.BVApp = { waUrl, mailUrl, lang, citiesOptions, reveal, track, config: C };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

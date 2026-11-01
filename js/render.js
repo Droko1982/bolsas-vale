@@ -22,6 +22,20 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = (n, lang) => n.toLocaleString(lang === "en" ? "en-US" : "es-CO");
 
+  /* Foto responsiva: versiones livianas de js/media.js (srcset) y medidas reales para reservar el espacio */
+  function pic(src, alt, base, sizes, attrs) {
+    const M = (root.BV_MEDIA || {})[src], u = v => `${base || ""}assets/img/${src}${v ? "-" + v : ""}.webp`;
+    let a = `src="${u()}" alt="${esc(alt)}"`;
+    if (M) {
+      if (M.v.length) a += ` srcset="${M.v.map(v => `${u(v)} ${v}w`).concat(`${u()} ${M.w}w`).join(", ")}" sizes="${sizes || "100vw"}"`;
+      a += ` width="${M.w}" height="${M.h}"`;
+    }
+    return `<img ${a} ${attrs == null ? 'loading="lazy" decoding="async"' : attrs}>`;
+  }
+
+  /* concordancia: "Bolsa … personalizada" / "Bolsas … personalizadas" */
+  const pers = name => /^bolsas /i.test(name) ? "personalizadas" : "personalizada";
+
   function sizeSpan(p) {
     const ws = p.sizes.map(s => s[0]), hs = p.sizes.map(s => s[1]);
     const a = p.sizes[0], b = p.sizes[p.sizes.length - 1];
@@ -34,8 +48,8 @@
     return D.PRODUCTS.map(p => {
       const L = p[lang], sp = sizeSpan(p), maxPrint = Math.max(...p.prints);
       return `<article class="pcard reveal" id="p-${p.id}">
-  <a class="pcard-media" href="${base}${p.slug}/" aria-label="${esc(L.name)}">
-    <img src="${base}assets/img/${p.images[0]}.webp" alt="${esc(L.name)} ${lang === "en" ? "with custom print" : "personalizada con logo"}" loading="lazy" decoding="async" width="400" height="500">
+  <a class="pcard-media" href="${base}${p.slug}/" tabindex="-1" aria-hidden="true">
+    ${pic(p.images[0], `${L.name} ${lang === "en" ? "with custom print" : pers(L.name) + " con logo"}`, base, "(max-width: 800px) 46vw, (max-width: 1080px) 31vw, 290px")}
     ${p.reusable ? `<span class="badge badge-eco">♻ ${t.reusable}</span>` : ""}
   </a>
   <div class="pcard-body">
@@ -85,7 +99,7 @@
       const p = D.product(g.type);
       return `<figure class="gal-item reveal" data-type="${g.type}">
   <button type="button" class="gal-btn" data-index="${i}" aria-label="${esc(p[lang].name)} – ${T[lang].ref}">
-    <img src="${base}assets/img/${g.src}.webp" alt="${esc(p[lang].name)} – ${T[lang].ref}" loading="lazy" decoding="async">
+    ${pic(g.src, `${p[lang].name} – ${T[lang].ref}`, base, "(max-width: 600px) 46vw, (max-width: 900px) 31vw, 290px")}
   </button>
   <figcaption>${esc(p[lang].name)}</figcaption>
 </figure>`;
@@ -136,5 +150,5 @@ ${big ? `<text x="${r(x + (POS[c.slug] || [9])[0])}" y="${r(y + (POS[c.slug] || 
     return s + "</svg>";
   }
 
-  root.BVRender = { products, faq, sizes, sectors, gallery, galleryFilters, coverage, map, T, esc };
+  root.BVRender = { products, faq, sizes, sectors, gallery, galleryFilters, coverage, map, pic, pers, T, esc };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -20,23 +20,32 @@ Eje Cafetero (Quindío, Risaralda, Caldas, norte del Valle y Tolima).
   todas con datos estructurados (LocalBusiness, Service, FAQPage, BreadcrumbList), sitemap y robots.
 - Galería con visor, guía de medidas, sección de la Ley 2232 de 2022, mapa de cobertura,
   formulario de contacto con archivo adjunto y políticas (Ley 1581 / Ley 1480).
+- **Guías** (`/guias/`): Ley 2232 (con fuentes oficiales), calibres, medidas, cómo preparar el logo
+  y qué bolsa elegir. Contenido para SEO que además asesora al cliente. Se editan en `scripts/guias.mjs`.
+- **Rendimiento**: fuentes propias (sin Google Fonts), fotos responsivas con versiones livianas,
+  scripts diferidos, secciones que se dibujan al acercarse y versión (`?v=`) en CSS/JS para que
+  cada publicación llegue completa a los visitantes.
+- **Medición opcional**: Google Analytics 4 y píxel de Meta con aviso de cookies; registra clics a
+  WhatsApp, correo, boceto PNG y formulario. Se activa poniendo los IDs en `js/config.js`.
 
 ## Cómo editar
 
 | Quiero cambiar… | Archivo |
 |---|---|
-| WhatsApp, correo, horario, dominio, formulario | `js/config.js` |
+| WhatsApp, correo, horario, dominio, formulario, Analytics, Search Console | `js/config.js` |
+| Guías (textos y fuentes) | `scripts/guias.mjs` |
 | Productos, medidas, colores, mínimos, ciudades, tiempos, preguntas | `js/data.js` |
 | Textos de la página principal (español) | `index.html` |
 | Textos en inglés | `js/i18n.js` |
 | Respuestas del asistente Vale | `js/assistant.js` |
 | Colores y estilos | `css/styles.css` (tokens en `:root`) |
-| Fotos | `assets/img/bolsas/` y `assets/img/fotos/` (WebP) |
+| Fotos | `assets/img/bolsas/` y `assets/img/fotos/` (WebP) → luego `python scripts/imagenes.py` |
 
 Después de editar `config.js` o `data.js`, **vuelve a generar las páginas**:
 
 ```bash
 node scripts/build.mjs        # páginas de ciudad/producto, sitemap y contenido estático del inicio
+python scripts/imagenes.py    # si agregas o cambias fotos: versiones livianas + js/media.js
 python scripts/iconos.py      # (opcional) íconos y og-image si cambias el logo
 ```
 

@@ -25,5 +25,14 @@ window.BV_CONFIG = {
   geo: { lat: 4.5339, lng: -75.6811 },
   hours: { es: "Lunes a viernes 8:00 a.m. – 6:00 p.m. · Sábados 8:00 a.m. – 1:00 p.m.",
            en: "Mon–Fri 8:00 a.m. – 6:00 p.m. · Sat 8:00 a.m. – 1:00 p.m." },
-  social: { instagram: "", facebook: "", tiktok: "" }
+  social: { instagram: "", facebook: "", tiktok: "" },
+
+  // Medición (opcional). Vacío = no se carga nada. Si pones un ID, el sitio pide
+  // autorización al visitante antes de medir (aviso de cookies, Ley 1581).
+  analytics: {
+    ga4: "",          // Google Analytics 4, ej.: "G-XXXXXXXXXX"
+    metaPixel: ""     // Píxel de Meta (Facebook/Instagram), ej.: "123456789012345"
+  },
+  // Google Search Console: código del método "etiqueta HTML" (solo el valor de content="…")
+  searchConsole: ""
 };

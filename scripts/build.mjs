@@ -11,18 +11,29 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { guides as guideList } from "./guias.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ctx = { console };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ["js/config.js", "js/data.js", "js/render.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+for (const f of ["js/config.js", "js/data.js", "js/media.js", "js/render.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
 const C = ctx.BV_CONFIG, D = ctx.BV_DATA, R = ctx.BVRender;
 const SITE = C.siteUrl.replace(/\/$/, "");
 const BASEPATH = new URL(SITE + "/").pathname;          // "/bolsas-vale/" o "/" con dominio propio
 const TODAY = new Date().toISOString().slice(0, 10);
 const esc = R.esc;
-const write = (rel, html) => { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, html); };
+/* ?v=huella en css/js: tras cada publicación el navegador baja la versión nueva (no mezcla viejo y nuevo) */
+const hashes = {};
+const hashOf = rel => hashes[rel] || (hashes[rel] = createHash("sha1").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex").slice(0, 8));
+const stamp = html => html.replace(/(src|href)="((?:\.\.\/)*|\/[\w-]+\/|\/)?((?:css|js)\/[\w.-]+\.(?:css|js))(?:\?v=\w+)?"/g,
+  (m, attr, pre, rel) => fs.existsSync(path.join(ROOT, rel)) ? `${attr}="${pre || ""}${rel}?v=${hashOf(rel)}"` : m);
+const write = (rel, html) => { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, rel.endsWith(".html") ? stamp(html) : html); };
+const GUIDES = guideList({ D, esc: s => R.esc(s) });
+/* fuentes propias precargadas + verificación de Search Console (si está en config.js) */
+const headAssets = base => `<link rel="preload" href="${base}assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${base}assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>${C.searchConsole ? `\n<meta name="google-site-verification" content="${R.esc(C.searchConsole)}">` : ""}`;
 const deptOf = c => D.dept(c.dept);
 const urls = [];
 
@@ -32,9 +43,9 @@ const WA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" class="i-wa"><path 
 const waHref = msg => `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(msg)}`;
 
 function footer(base) {
-  return `<div><h4 data-i18n="ft.h1">Productos</h4><ul>${D.PRODUCTS.map(p => `<li><a href="${base}${p.slug}/" data-i18n="prodname.${p.id}">${esc(p.es.name)}</a></li>`).join("")}</ul></div>
-    <div><h4 data-i18n="ft.h2">Cobertura</h4><ul>${D.DEPARTMENTS.map(d => `<li><a href="${base}${d.slug}/">Bolsas en ${esc(d.name)}</a></li>`).join("")}<li><a href="${base}bolsas-plasticas-colombia/" data-i18n="ft.colombia">Toda Colombia</a></li></ul></div>
-    <div><h4 data-i18n="ft.h3">Empresa</h4><ul><li><a href="${base}#disena" data-i18n="ft.design">Diseñador de bolsas</a></li><li><a href="${base}#medidas" data-i18n="ft.sizes">Guía de medidas</a></li><li><a href="${base}#ley-2232" data-i18n="ft.law">Ley 2232</a></li><li><a href="${base}#faq" data-i18n="ft.faq">Preguntas frecuentes</a></li><li><a href="${base}#contacto" data-i18n="ft.contact">Contacto</a></li><li><a href="#" data-wa="float">WhatsApp <span data-contact="wa-display">${esc(C.whatsappDisplay)}</span></a></li><li><a href="#" data-contact="mail"><span data-contact="mail-display">${esc(C.email)}</span></a></li></ul></div>
+  return `<div><h2 class="ftr-h" data-i18n="ft.h1">Productos</h2><ul>${D.PRODUCTS.map(p => `<li><a href="${base}${p.slug}/" data-i18n="prodname.${p.id}">${esc(p.es.name)}</a></li>`).join("")}</ul></div>
+    <div><h2 class="ftr-h" data-i18n="ft.h2">Cobertura</h2><ul>${D.DEPARTMENTS.map(d => `<li><a href="${base}${d.slug}/">Bolsas en ${esc(d.name)}</a></li>`).join("")}<li><a href="${base}bolsas-plasticas-colombia/" data-i18n="ft.colombia">Toda Colombia</a></li></ul></div>
+    <div><h2 class="ftr-h" data-i18n="ft.h3">Empresa</h2><ul><li><a href="${base}#disena" data-i18n="ft.design">Diseñador de bolsas</a></li><li><a href="${base}#medidas" data-i18n="ft.sizes">Guía de medidas</a></li><li><a href="${base}guias/" data-i18n="ft.guides">Guías</a></li><li><a href="${base}guias/ley-2232-bolsas-plasticas/" data-i18n="ft.law">Ley 2232</a></li><li><a href="${base}#faq" data-i18n="ft.faq">Preguntas frecuentes</a></li><li><a href="${base}#contacto" data-i18n="ft.contact">Contacto</a></li><li><a href="#" data-wa="float">WhatsApp <span data-contact="wa-display">${esc(C.whatsappDisplay)}</span></a></li><li><a href="#" data-contact="mail"><span data-contact="mail-display">${esc(C.email)}</span></a></li></ul></div>
     <div class="ftr-cities"><span data-i18n="ft.cities">Ciudades con entrega rápida:</span> ${D.CITIES.map(c => `<a href="${base}bolsas-plasticas-${c.slug}/">Bolsas plásticas en ${esc(c.name)}</a>`).join(" ")}</div>`;
 }
 
@@ -61,7 +72,7 @@ const faqLd = list => ({ "@type": "FAQPage", mainEntity: list.map(f => ({ "@type
 const crumbLd = items => ({ "@type": "BreadcrumbList", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it[0], item: it[1] })) });
 const ldScript = graph => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script>`;
 
-function page({ rel, title, desc, h1, crumbs, body, graph, base, noindex, ogImage }) {
+function page({ rel, title, desc, h1, crumbs, body, graph, base, noindex, ogImage, ogType, narrow }) {
   const canonical = `${SITE}/${rel}`;
   if (!noindex) urls.push(rel);
   const img = ogImage ? `${SITE}/assets/img/${ogImage}.webp` : `${SITE}/assets/og-image.jpg`;
@@ -79,7 +90,7 @@ function page({ rel, title, desc, h1, crumbs, body, graph, base, noindex, ogImag
 <meta name="geo.region" content="CO-QUI"><meta name="geo.placename" content="Armenia, Quindío">
 <meta name="theme-color" content="#F6F7FB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070B18" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="${esc(C.brand)}">
+<meta property="og:type" content="${ogType || "website"}"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="${esc(C.brand)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${img}">
 <meta name="twitter:card" content="summary_large_image">
@@ -87,20 +98,19 @@ function page({ rel, title, desc, h1, crumbs, body, graph, base, noindex, ogImag
 <link rel="icon" href="${base}assets/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${base}assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="${base}site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+${headAssets(base)}
 <link rel="stylesheet" href="${base}css/styles.css">
-<script>(function(){try{var t=localStorage.getItem("bv-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<script>(function(){var d=document.documentElement;d.classList.remove("no-js");try{var t=localStorage.getItem("bv-theme");if(t)d.setAttribute("data-theme",t);}catch(e){}})();</script>
 ${graph ? ldScript(graph) : ""}
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="hdr">
   <div class="wrap hdr-in">
-    <a class="brand" href="${base}" aria-label="${esc(C.brand)}, inicio">${LOGO("lg")}<span class="brand-txt">Plásticos<b>JR</b></span></a>
+    <a class="brand" href="${base}">${LOGO("lg")}<span class="brand-txt">Plásticos<b>JR</b></span><span class="sr-only">, inicio</span></a>
     <nav class="nav" id="nav" aria-label="Principal">
       <a href="${base}#productos">Productos</a><a href="${base}#disena">Diseña tu bolsa</a><a href="${base}#medidas">Medidas</a>
-      <a href="${base}#cobertura">Cobertura</a><a href="${base}#faq">Preguntas</a><a href="${base}#contacto">Contacto</a>
+      <a href="${base}#cobertura">Cobertura</a><a href="${base}guias/">Guías</a><a href="${base}#contacto">Contacto</a>
     </nav>
     <div class="hdr-actions">
       <button class="icon-btn" type="button" id="themeBtn" aria-label="Cambiar tema">
@@ -113,7 +123,7 @@ ${graph ? ldScript(graph) : ""}
   </div>
 </header>
 <main id="main">
-<section class="page-hero"><div class="hero-bg" aria-hidden="true"></div><div class="wrap">${crumbHtml}${body}</div></section>
+<section class="page-hero"><div class="hero-bg" aria-hidden="true"></div><div class="wrap${narrow ? " wrap-narrow" : ""}">${crumbHtml}${body}</div></section>
 </main>
 <footer class="ftr">
   <div class="wrap ftr-grid">
@@ -124,12 +134,12 @@ ${graph ? ldScript(graph) : ""}
   <div class="wrap ftr-bottom"><p>© <span id="year">${new Date().getFullYear()}</span> ${esc(C.brand)} · <a href="${base}politicas.html">Políticas y privacidad</a></p><p>Hecho en el Eje Cafetero · Colombia</p></div>
 </footer>
 <a class="wa-float" href="${waHref("¡Hola Plásticos JR! Vengo de su página web y quiero información sobre sus bolsas.")}" data-wa="float" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1a17 17 0 0 1-1.7-.6 13.4 13.4 0 0 1-5.2-4.6 5.9 5.9 0 0 1-1.2-3.1 3.4 3.4 0 0 1 1-2.5 1.1 1.1 0 0 1 .8-.4h.6c.2 0 .4 0 .7.5l1 2.4a.6.6 0 0 1 0 .6 2.3 2.3 0 0 1-.4.6l-.5.6c-.2.2-.3.3-.1.7a8.6 8.6 0 0 0 1.6 2 7.9 7.9 0 0 0 2.3 1.4c.3.1.5.1.7-.1l1-1.2c.2-.3.4-.3.7-.2l2.2 1.1c.3.2.5.2.6.4a2.7 2.7 0 0 1-.2 1.5Z"/></svg></a>
-<script src="${base}js/config.js"></script>
-<script src="${base}js/data.js"></script>
-<script src="${base}js/render.js"></script>
-<script src="${base}js/bag.js"></script>
-<script src="${base}js/main.js"></script>
-<script src="${base}js/assistant.js"></script>
+<script src="${base}js/config.js" defer></script>
+<script src="${base}js/data.js" defer></script>
+<script src="${base}js/render.js" defer></script>
+<script src="${base}js/bag.js" defer></script>
+<script src="${base}js/main.js" defer></script>
+<script src="${base}js/assistant.js" defer></script>
 </body>
 </html>
 `;
@@ -137,7 +147,7 @@ ${graph ? ldScript(graph) : ""}
 
 /* ---------- bloques reutilizables ---------- */
 const sizeSpan = p => { const a = p.sizes[0], b = p.sizes[p.sizes.length - 1]; return [`${a[0]}×${a[1]}`, `${b[0]}×${b[1]} cm`]; };
-const productMini = base => `<div class="mini-grid">${D.PRODUCTS.map(p => `<a class="mini-card" href="${base}${p.slug}/"><img src="${base}assets/img/${p.images[0]}.webp" alt="${esc(p.es.name)} personalizada" loading="lazy" decoding="async" width="300" height="300"><span>${esc(p.es.name)}</span></a>`).join("")}</div>`;
+const productMini = base => `<div class="mini-grid">${D.PRODUCTS.map(p => `<a class="mini-card" href="${base}${p.slug}/">${R.pic(p.images[0], `${p.es.name} ${R.pers(p.es.name)}`, base, "(max-width: 600px) 45vw, 200px")}<span>${esc(p.es.name)}</span></a>`).join("")}</div>`;
 const ctaBand = (base, title, text, waMsg, q) => `<div class="cta-band"><div><h2>${title}</h2><p>${text}</p></div><div class="hero-cta" style="margin:0"><a class="btn btn-ghost btn-lg" href="${base}${q || ""}#disena">Diseñar mi bolsa →</a><a class="btn btn-wa btn-lg" href="${waHref(waMsg)}" data-wa="hero" data-wa-msg="${esc(waMsg)}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a></div></div>`;
 const faqBlock = list => `<div class="faq-list" style="margin-top:1rem">${R.faq("es", list)}</div>`;
 const section = (title, inner) => `<div class="prose" style="max-width:none;margin-top:3rem"><h2>${title}</h2>${inner}</div>`;
@@ -152,14 +162,15 @@ function fillIndex() {
     jsonld: ldScript(graph),
     sectors: sec + sec.replace(/<li /g, '<li aria-hidden="true" '),
     products: R.products("es", ""), sizes: R.sizes("es", ""), map: R.map("", ""), coverage: R.coverage(""),
-    galfilters: R.galleryFilters("es"), gallery: R.gallery("es", ""), faq: R.faq("es"), footer: footer("")
+    galfilters: R.galleryFilters("es"), gallery: R.gallery("es", ""), faq: R.faq("es"), footer: footer(""),
+    head: headAssets(""), guides: GUIDES.slice(0, 4).map(g => guideCard(g, "")).join("")
   };
   for (const [k, v] of Object.entries(blocks)) {
     const re = new RegExp(`<!--@${k}-->[\\s\\S]*?<!--/@${k}-->`);
     if (!re.test(html)) { console.warn("Falta el marcador", k); continue; }
     html = html.replace(re, () => `<!--@${k}-->${v}<!--/@${k}-->`);
   }
-  fs.writeFileSync(file, html);
+  fs.writeFileSync(file, stamp(html));
   urls.unshift("");
 }
 
@@ -176,7 +187,7 @@ function productPages() {
     const body = `<div class="page-grid">
   <div>
     <p class="kicker">Catálogo · ${p.reusable ? "Reutilizable" : "Bolsas personalizadas"}</p>
-    <h1>${esc(L.name)} personalizada con tu logo</h1>
+    <h1>${esc(L.name)} ${R.pers(L.name)} con tu logo</h1>
     <p class="lead">${esc(L.desc)}</p>
     <ul class="facts">
       <li><b>${from} – ${to}</b><span>Medidas estándar</span></li>
@@ -187,12 +198,12 @@ function productPages() {
     <div class="hero-cta"><a class="btn btn-primary btn-lg" href="${base}?tipo=${p.id}#disena">Diseñar esta bolsa →</a><a class="btn btn-wa btn-lg" href="${waHref(waMsg)}" data-wa="hero" data-wa-msg="${esc(waMsg)}" target="_blank" rel="noopener">${WA_ICON} Cotizar</a></div>
   </div>
   <div>
-    <figure class="page-figure"><img src="${base}assets/img/${p.images[0]}.webp" alt="${esc(L.name)} impresa con logo" width="600" height="630"></figure>
-    ${p.images.length > 1 ? `<div class="thumbs">${p.images.slice(1).map(i => `<img src="${base}assets/img/${i}.webp" alt="${esc(L.name)} – referencia" loading="lazy" width="200" height="200">`).join("")}</div>` : ""}
+    <figure class="page-figure">${R.pic(p.images[0], `${L.name} impresa con logo`, base, "(max-width: 900px) 92vw, 520px", 'fetchpriority="high" decoding="async"')}</figure>
+    ${p.images.length > 1 ? `<div class="thumbs">${p.images.slice(1).map(i => R.pic(i, `${L.name} – referencia`, base, "120px")).join("")}</div>` : ""}
   </div>
 </div>
 ${section(`Usos ideales de la ${esc(L.name.toLowerCase())}`, `<ul>${L.uses.map(u => `<li>${esc(u)}</li>`).join("")}</ul><p><b>Material:</b> ${esc(L.material)}.</p>`)}
-${section("Medidas disponibles", `<div class="table-wrap"><table class="size-table"><thead><tr><th>Centímetros</th><th>Pulgadas</th><th></th></tr></thead><tbody>${p.sizes.map(s => `<tr><td><strong>${s[0]} × ${s[1]} cm</strong></td><td>${D.cmToIn(s[0])} × ${D.cmToIn(s[1])}″</td><td><a class="link-try" href="${base}?tipo=${p.id}&amp;w=${s[0]}&amp;h=${s[1]}#disena">Probar →</a></td></tr>`).join("")}</tbody></table></div><p class="hint">¿Necesitas una bolsa más grande o con fuelle? La cotizamos como medida especial.</p>`)}
+${section("Medidas disponibles", `<div class="table-wrap"><table class="size-table"><thead><tr><th>Centímetros</th><th>Pulgadas</th><th><span class="sr-only">Probar en el diseñador</span></th></tr></thead><tbody>${p.sizes.map(s => `<tr><td><strong>${s[0]} × ${s[1]} cm</strong></td><td>${D.cmToIn(s[0])} × ${D.cmToIn(s[1])}″</td><td><a class="link-try" href="${base}?tipo=${p.id}&amp;w=${s[0]}&amp;h=${s[1]}#disena">Probar →</a></td></tr>`).join("")}</tbody></table></div><p class="hint">¿Necesitas una bolsa más grande o con fuelle? La cotizamos como medida especial.</p>`)}
 ${section("Colores disponibles", `<div class="swatches">${p.colors.map(k => `<span class="sw${D.COLORS[k].clear ? " clear" : ""}" style="--c:${D.COLORS[k].hex}" title="${D.COLORS[k].es}" role="img" aria-label="${D.COLORS[k].es}"></span>`).join("")}</div><p class="hint">${p.colors.map(k => D.COLORS[k].es).join(" · ")}. Impresión en tintas planas o full color según el tipo.</p>`)}
 ${section(`${esc(L.name)} con entrega en el Eje Cafetero`, `<p>Entregamos ${esc(L.name.toLowerCase())} en todo el Quindío y despachamos a Risaralda, Caldas, el Valle del Cauca, el Tolima y toda Colombia.</p><ul class="city-links">${D.CITIES.filter(c => c.featured || c.dept === "quindio").map(c => `<li><a href="${base}bolsas-plasticas-${c.slug}/">${esc(c.name)}</a></li>`).join("")}</ul>`)}
 ${section("Preguntas frecuentes", faqBlock(faqs))}
@@ -201,8 +212,8 @@ ${ctaBand(base, `Cotiza tu ${esc(L.name.toLowerCase())}`, "Súbenos tu logo, eli
     const rel = `${p.slug}/`;
     write(`${p.slug}/index.html`, page({
       rel, base, ogImage: p.images[0],
-      title: `${L.name} Personalizada con Logo · Armenia y Eje Cafetero | ${C.brand}`,
-      desc: `${L.name} personalizada con tu logo: ${L.short} Medidas de ${from} a ${to}. Entrega en Quindío, Risaralda, Caldas, Valle y toda Colombia.`,
+      title: `${L.name} ${R.pers(L.name) === "personalizadas" ? "Personalizadas" : "Personalizada"} con Logo · Armenia y Eje Cafetero | ${C.brand}`,
+      desc: `${L.name} ${R.pers(L.name)} con tu logo: ${L.short} Medidas de ${from} a ${to}. Entrega en Quindío, Risaralda, Caldas, Valle y toda Colombia.`,
       crumbs: [["Inicio", base], ["Productos", `${base}#productos`], [L.name, ""]],
       body,
       graph: [crumbLd([["Inicio", `${SITE}/`], ["Productos", `${SITE}/#productos`], [L.name, `${SITE}/${rel}`]]),
@@ -245,7 +256,7 @@ ${section(`¿Por qué pedir tus bolsas en ${esc(c.name)} con ${esc(C.brand)}?`, 
   <li><b>${c.zone === 1 ? "Entrega directa" : "Rutas frecuentes"}:</b> ${c.zone === 1 ? `somos del Quindío y llegamos a ${esc(c.name)} sin intermediarios.` : `despachamos a ${esc(c.name)} con tiempos de ${esc(eta.toLowerCase())}.`}</li>
   <li><b>Boceto antes de producir:</b> apruebas medidas, colores y ubicación del logo antes de fabricar.</li>
   <li><b>Diseñador en línea:</b> prueba tu bolsa con tu logo y compárala a tamaño real.</li>
-  <li><b>Asesoría Ley 2232 de 2022:</b> te orientamos hacia bolsas reutilizables, de papel, TNT o para alimentos según tu negocio.</li>
+  <li><b>Asesoría Ley 2232 de 2022:</b> te orientamos hacia las bolsas que la ley permite para tu tipo de negocio. <a href="${base}guias/ley-2232-bolsas-plasticas/">Lee la guía</a>.</li>
 </ul>`)}
 ${section(`Preguntas sobre bolsas en ${esc(c.name)}`, faqBlock(faqs))}
 ${section("También entregamos en", `<ul class="city-links">${near.map(x => `<li><a href="${base}bolsas-plasticas-${x.slug}/">${esc(x.name)}</a></li>`).join("")}<li><a href="${base}${d.slug}/">Todo ${esc(d.name)}</a></li></ul>`)}
@@ -341,7 +352,9 @@ function staticPages() {
 <p>Las cotizaciones tienen la vigencia indicada en cada una. La producción inicia con el boceto aprobado y el anticipo acordado. Los tiempos de producción y transporte publicados son aproximados. Por ser productos personalizados, revisa con cuidado el boceto: los colores impresos pueden variar ligeramente respecto a la pantalla.</p>
 <h2>6. Garantía y reclamos (Ley 1480 de 2011)</h2>
 <p>Si tu pedido llega con defectos de fabricación o no corresponde al boceto aprobado, escríbenos dentro de los [5] días hábiles siguientes a la entrega con fotos del producto y lo solucionamos.</p>
-<h2>7. Normativa ambiental</h2>
+<h2>7. Cookies y medición</h2>
+<p>El sitio guarda en tu navegador solo lo necesario para funcionar (tema, idioma y tu borrador del diseñador). Si activamos herramientas de medición como Google Analytics o el píxel de Meta, solo se cargan después de que aceptes el aviso de cookies, y puedes rechazarlas sin perder ninguna función.</p>
+<h2>8. Normativa ambiental</h2>
 <p>La información sobre la Ley 2232 de 2022 publicada en este sitio es orientativa y no constituye asesoría legal. Cada negocio es responsable de verificar el uso permitido de sus empaques.</p>
 </div>`;
   write("politicas.html", page({ rel: "politicas.html", base: "", title: `Políticas y privacidad | ${C.brand}`, desc: `Tratamiento de datos personales, términos de cotización, pedidos y garantía de ${C.brand}.`, crumbs: [["Inicio", "./"], ["Políticas", ""]], body: pol }));
@@ -349,10 +362,62 @@ function staticPages() {
   write("404.html", page({ rel: "404.html", base: BASEPATH, noindex: true, title: `Página no encontrada | ${C.brand}`, desc: "La página que buscas no existe.", body: `<div class="prose center" style="margin:3rem auto"><p class="kicker">Error 404</p><h1>Esta bolsa se nos perdió 🛍️</h1><p class="lead">La página que buscas no existe o cambió de dirección. Prueba desde el inicio o diseña tu bolsa.</p><div class="hero-cta" style="justify-content:center"><a class="btn btn-primary btn-lg" href="${BASEPATH}#disena">Diseñar mi bolsa</a><a class="btn btn-ghost btn-lg" href="${BASEPATH}">Ir al inicio</a></div></div>` }));
 }
 
+/* ---------- guías ---------- */
+function guideCard(g, base) {
+  return `<a class="guide-card" href="${base}guias/${g.slug}/"><span class="guide-ico" aria-hidden="true">${g.icon}</span><span class="guide-k">${esc(g.kicker)} · ${g.read} min</span><b>${esc(g.title)}</b><span class="guide-d">${esc(g.desc)}</span><span class="guide-go">Leer guía →</span></a>`;
+}
+function guidePages() {
+  const hubBase = "../";
+  GUIDES.forEach(g => {
+    const base = "../../", rel = `guias/${g.slug}/`;
+    const waMsg = `¡Hola Plásticos JR! Leí la guía "${g.title}" y quiero asesoría para mis bolsas.`;
+    const toc = g.sections.map((s, i) => `<li><a href="#s${i + 1}">${esc(s.h2)}</a></li>`).join("");
+    const others = GUIDES.filter(x => x.slug !== g.slug);
+    const body = `<article class="guide">
+  <p class="kicker">${esc(g.kicker)} · Lectura de ${g.read} min</p>
+  <h1>${esc(g.title)}</h1>
+  <p class="lead">${esc(g.lead)}</p>
+  <p class="guide-meta">Por el equipo de ${esc(C.brand)} · Actualizada el ${TODAY.split("-").reverse().join("/")}</p>
+  <nav class="guide-toc" aria-label="Contenido de la guía"><b>En esta guía</b><ol>${toc}</ol></nav>
+  <div class="prose">
+    ${g.sections.map((s, i) => `<h2 id="s${i + 1}">${esc(s.h2)}</h2>\n${s.html}`).join("\n")}
+    ${g.faqs ? `<h2>Preguntas frecuentes</h2><div class="faq-list">${R.faq("es", g.faqs.map(f => ({ q: f.q, a: f.a })))}</div>` : ""}
+    ${g.legal ? `<p class="hint">Información orientativa, no es asesoría legal. Revisa siempre la norma vigente o consulta a la autoridad ambiental de tu región.</p>` : ""}
+    ${g.sources ? `<h2>Fuentes</h2><ul class="sources">${g.sources.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>` : ""}
+  </div>
+  ${section("Bolsas relacionadas", `<div class="mini-grid">${g.related.map(id => { const p = D.product(id); return `<a class="mini-card" href="${base}${p.slug}/">${R.pic(p.images[0], `${p.es.name} ${R.pers(p.es.name)}`, base, "(max-width: 600px) 45vw, 200px")}<span>${esc(p.es.name)}</span></a>`; }).join("")}</div>`)}
+  ${section("Otras guías", `<div class="guide-grid">${others.slice(0, 3).map(x => guideCard(x, base)).join("")}</div>`)}
+  ${ctaBand(base, "¿Te asesoramos?", "Cuéntanos qué vendes y te recomendamos la bolsa, la medida y el calibre ideales.", waMsg)}
+</article>`;
+    write(`${rel}index.html`, page({
+      rel, base, ogType: "article", narrow: true,
+      title: `${g.title} | ${C.brand}`, desc: g.desc,
+      crumbs: [["Inicio", base], ["Guías", `${base}guias/`], [g.title, ""]],
+      body,
+      graph: [crumbLd([["Inicio", `${SITE}/`], ["Guías", `${SITE}/guias/`], [g.title, `${SITE}/${rel}`]]),
+        { "@type": "Article", headline: g.title, description: g.desc, inLanguage: "es-CO", dateModified: TODAY, datePublished: "2026-11-01",
+          mainEntityOfPage: `${SITE}/${rel}`, image: `${SITE}/assets/og-image.jpg`,
+          author: { "@type": "Organization", name: C.brand, url: `${SITE}/` }, publisher: { "@id": `${SITE}/#org`, "@type": "Organization", name: C.brand } },
+        ...(g.faqs ? [faqLd(g.faqs.map(f => ({ q: f.q, a: f.a })))] : [])]
+    }));
+  });
+  const hub = `<div class="sec-head left" style="margin-bottom:1.6rem"><p class="kicker">Guías</p><h1>Guías para elegir y comprar bolsas</h1><p class="lead">Consejos prácticos de nuestro equipo sobre la Ley 2232, calibres, medidas, impresión y tipos de bolsa. Para que compres bien desde el primer pedido.</p></div>
+<div class="guide-grid">${GUIDES.map(g => guideCard(g, hubBase)).join("")}</div>
+${ctaBand(hubBase, "¿Tienes una duda que no está aquí?", "Escríbenos y te asesoramos sin compromiso.", "¡Hola Plásticos JR! Tengo una pregunta sobre bolsas.")}`;
+  write("guias/index.html", page({
+    rel: "guias/", base: hubBase,
+    title: `Guías sobre bolsas plásticas: Ley 2232, calibres y medidas | ${C.brand}`,
+    desc: "Guías prácticas para negocios: Ley 2232 de 2022, calibre de bolsas plásticas, medidas en centímetros, cómo preparar tu logo y qué bolsa elegir.",
+    crumbs: [["Inicio", hubBase], ["Guías", ""]], body: hub,
+    graph: [crumbLd([["Inicio", `${SITE}/`], ["Guías", `${SITE}/guias/`]]),
+      { "@type": "CollectionPage", name: "Guías sobre bolsas", url: `${SITE}/guias/`, hasPart: GUIDES.map(g => ({ "@type": "Article", headline: g.title, url: `${SITE}/guias/${g.slug}/` })) }]
+  }));
+}
+
 /* ---------- sitemap + robots ---------- */
 function sitemap() {
   const prio = rel => rel === "" ? "1.0" : D.PRODUCTS.some(p => rel === `${p.slug}/`) || D.DEPARTMENTS.some(d => rel === `${d.slug}/`) ? "0.8"
-    : D.CITIES.some(c => c.featured && rel === `bolsas-plasticas-${c.slug}/`) ? "0.8" : rel === "politicas.html" ? "0.3" : "0.7";
+    : D.CITIES.some(c => c.featured && rel === `bolsas-plasticas-${c.slug}/`) || rel.startsWith("guias/") ? "0.8" : rel === "politicas.html" ? "0.3" : "0.7";
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${SITE}/${u}</loc><lastmod>${TODAY}</lastmod><priority>${prio(u)}</priority></url>`).join("\n")}
@@ -368,5 +433,6 @@ deptPages();
 cityPages();
 colombiaPage();
 staticPages();
+guidePages();
 sitemap();
-console.log(`Listo: ${urls.length} URLs en el sitemap (${D.PRODUCTS.length} productos, ${D.DEPARTMENTS.length} departamentos, ${D.CITIES.length} ciudades).`);
+console.log(`Listo: ${urls.length} URLs en el sitemap (${D.PRODUCTS.length} productos, ${D.DEPARTMENTS.length} departamentos, ${D.CITIES.length} ciudades, ${GUIDES.length} guías).`);

@@ -10,7 +10,7 @@
   "use strict";
 
   const EN = {
-    "a11y.skip": "Skip to content", "a11y.lang": "Cambiar idioma a español", "a11y.theme": "Toggle dark mode", "a11y.menu": "Open menu",
+    "a11y.skip": "Skip to content", "a11y.lang": "ES – Cambiar idioma a español", "a11y.theme": "Toggle dark mode", "a11y.menu": "Open menu",
     "top.1": "🚚 Direct delivery in Quindío", "top.2": "📦 Shipping across Colombia", "top.3": "♻ Guidance on Law 2232 of 2022",
     "nav.products": "Products", "nav.design": "Design your bag", "nav.sizes": "Sizes", "nav.coverage": "Coverage",
     "nav.gallery": "Gallery", "nav.faq": "FAQ", "nav.contact": "Contact", "nav.quote": "Get a quote",
@@ -50,12 +50,12 @@
     "proc.3t": "We produce", "proc.3": "Film extrusion, flexographic printing, cutting, sealing and quality control for every batch.",
     "proc.4t": "We deliver", "proc.4": "Direct delivery in Quindío and shipping to the Coffee Region, Valle, Tolima and all of Colombia.",
     "law.kicker": "Compliant bags", "law.title": "We help you with Law 2232 of 2022",
-    "law.lead": "Since July 7, 2024, Colombia bans several single-use plastic bags, such as checkout bags, with exceptions like reusable bags and some food bags. We guide you so your bag keeps selling your brand and fits your type of business.",
+    "law.lead": "Since July 7, 2024, Colombia's Law 2232 of 2022 bans, among others, single-use plastic checkout bags and rolls of empty bags for loose goods. We guide you to the options the law allows so your bag keeps selling your brand.",
     "law.1t": "Reusable", "law.1": "Heavy-gauge soft-loop, non-woven and paper bags: made to be used many times while showing your logo.",
-    "law.2t": "For food", "law.2": "Roll bags for produce, meat, grains and bakery, designed for food hygiene and preservation.",
+    "law.2t": "For foods that need it", "law.2": "Bags for raw meat, poultry and fish, and for wet or prepared foods that need hygienic packaging: cases the law exempts.",
     "law.3t": "Industrial & waste", "law.3": "Trash bags in the waste color code (white, black and green) plus film for packaging, construction and agriculture.",
     "law.cta1": "Design a reusable bag →", "law.cta2": "See food bags →", "law.cta3": "Quote industrial bags →",
-    "law.note": "Guidance only, not legal advice. Tell us about your case and we'll recommend the right option.",
+    "law.note": "Guidance only, not legal advice. Tell us about your case and we'll recommend the right option.", "law.guide": "Read the full Law 2232 guide (Spanish) →",
     "cov.kicker": "Coverage", "cov.title": "Coffee Region specialists, shipping across Colombia",
     "cov.lead": "We ship from Quindío. The closer you are, the faster it arrives: direct delivery to all 12 towns in Quindío and frequent routes to Risaralda, Caldas, northern Valle and Tolima.",
     "cov.z1t": "Quindío", "cov.z1": "Direct delivery in 1–2 business days",
@@ -77,7 +77,7 @@
     "ft.about": "Custom plastic, non-woven and paper bags for businesses in the Coffee Region and across Colombia.",
     "ft.policies": "Policies & privacy", "ft.made": "Made in Colombia's Coffee Region",
     "ft.h1": "Products", "ft.h2": "Coverage", "ft.h3": "Company", "ft.design": "Bag designer", "ft.sizes": "Size guide",
-    "ft.law": "Law 2232", "ft.faq": "FAQ", "ft.contact": "Contact", "ft.colombia": "All of Colombia", "ft.cities": "Fast-delivery cities:"
+    "ft.law": "Law 2232", "ft.guides": "Guides", "gd.kicker": "Guides", "gd.title": "Guides to choose your bag", "gd.lead": "Practical advice on regulations, gauges, sizes and printing (in Spanish).", "gd.all": "See all guides →", "a11y.home": ", home", "ft.faq": "FAQ", "ft.contact": "Contact", "ft.colombia": "All of Colombia", "ft.cities": "Fast-delivery cities:"
   };
 
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -130,12 +130,12 @@
   }
 
   function init() {
-    capture();
     const q = new URLSearchParams(location.search).get("lang");
     const saved = q || store.get("bv-lang") || "es";
     const b = document.getElementById("langBtn");
     if (b) b.addEventListener("click", () => setLang(lang === "en" ? "es" : "en"));
-    if (saved === "en") setLang("en"); else apply();
+    // en español no hay nada que aplicar: el HTML ya viene en español (carga más liviana)
+    if (saved === "en") setLang("en");
   }
 
   window.BVI18n = { t: k => (lang === "en" ? EN[k] : null), get lang() { return lang; }, setLang, capture, EN };
