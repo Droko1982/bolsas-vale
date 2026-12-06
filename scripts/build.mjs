@@ -131,7 +131,7 @@ ${graph ? ldScript(graph) : ""}
       <p>Bolsas plásticas, ecológicas y de papel personalizadas para negocios del Eje Cafetero y de toda Colombia.</p></div>
     ${footer(base)}
   </div>
-  <div class="wrap ftr-bottom"><p>© <span id="year">${new Date().getFullYear()}</span> ${esc(C.brand)} · <a href="${base}politicas.html">Políticas y privacidad</a></p><p>Hecho en el Eje Cafetero · Colombia</p></div>
+  <div class="wrap ftr-bottom"><p>© <span id="year">${new Date().getFullYear()}</span> ${esc(C.brand)} · <a href="${base}politicas.html">Políticas y privacidad</a></p><p>Hecho en el Eje Cafetero · Colombia</p><p><span data-i18n="ft.credit">Sitio hecho por</span> <a href="https://fastlabstudio.com/es" target="_blank" rel="noopener">FastLab</a></p></div>
 </footer>
 <a class="wa-float" href="${waHref("¡Hola Plásticos JR! Vengo de su página web y quiero información sobre sus bolsas.")}" data-wa="float" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1a17 17 0 0 1-1.7-.6 13.4 13.4 0 0 1-5.2-4.6 5.9 5.9 0 0 1-1.2-3.1 3.4 3.4 0 0 1 1-2.5 1.1 1.1 0 0 1 .8-.4h.6c.2 0 .4 0 .7.5l1 2.4a.6.6 0 0 1 0 .6 2.3 2.3 0 0 1-.4.6l-.5.6c-.2.2-.3.3-.1.7a8.6 8.6 0 0 0 1.6 2 7.9 7.9 0 0 0 2.3 1.4c.3.1.5.1.7-.1l1-1.2c.2-.3.4-.3.7-.2l2.2 1.1c.3.2.5.2.6.4a2.7 2.7 0 0 1-.2 1.5Z"/></svg></a>
 <script src="${base}js/config.js" defer></script>

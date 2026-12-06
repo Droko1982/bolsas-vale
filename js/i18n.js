@@ -75,7 +75,7 @@
     "ct.consent": "I authorize the processing of my data under the <a href=\"politicas.html\">privacy policy</a> (Colombian Law 1581 of 2012).",
     "ct.sendWa": "Send via WhatsApp", "ct.sendMail": "Send via email", "ct.sendForm": "Send with attachment",
     "ft.about": "Custom plastic, non-woven and paper bags for businesses in the Coffee Region and across Colombia.",
-    "ft.policies": "Policies & privacy", "ft.made": "Made in Colombia's Coffee Region",
+    "ft.policies": "Policies & privacy", "ft.made": "Made in Colombia's Coffee Region", "ft.credit": "Website by",
     "ft.h1": "Products", "ft.h2": "Coverage", "ft.h3": "Company", "ft.design": "Bag designer", "ft.sizes": "Size guide",
     "ft.law": "Law 2232", "ft.guides": "Guides", "gd.kicker": "Guides", "gd.title": "Guides to choose your bag", "gd.lead": "Practical advice on regulations, gauges, sizes and printing (in Spanish).", "gd.all": "See all guides →", "a11y.home": ", home", "ft.faq": "FAQ", "ft.contact": "Contact", "ft.colombia": "All of Colombia", "ft.cities": "Fast-delivery cities:"
   };
